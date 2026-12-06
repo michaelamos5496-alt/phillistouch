@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Book an Appointment — Phillis Touch Beauty Studio</title>
+  <meta name="description" content="Book your Phillis Touch nail appointment online: choose your services, date and time.">
+  <meta name="theme-color" content="#FFFDFC">
+  <link rel="icon" type="image/png" href="public/icons/favicon.png">
+  <link rel="apple-touch-icon" href="public/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/booking.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body class="booking-page">
+  <div id="demoBanner"></div>
+
+  <header class="booking-header">
+    <div class="container">
+      <a class="nav-logo" href="index.html" aria-label="Back to Phillis Touch home">
+        <img class="mono" src="public/brand/monogram.png" alt="" width="41" height="34">
+        <img class="word" src="public/brand/wordmark.png" alt="Phillis Touch Beauty Studio" width="84" height="20">
+      </a>
+      <div class="help">
+        <a data-wa href="#" target="_blank" rel="noopener"><svg><use href="public/icons/sprite.svg#whatsapp"/></svg> WhatsApp</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <h1 class="sr-only">Book an appointment</h1>
+    <div class="progress" id="stepper" aria-label="Booking progress"></div>
+
+    <div class="booking-shell">
+      <section class="panel" id="panel" aria-live="polite">
+        <div class="skeleton" style="height:42px;width:50%;margin-bottom:1.5rem"></div>
+        <div class="skeleton" style="height:90px;margin-bottom:.75rem"></div>
+        <div class="skeleton" style="height:90px;margin-bottom:.75rem"></div>
+        <div class="skeleton" style="height:90px"></div>
+      </section>
+
+      <aside class="summary" id="summary" aria-label="Your booking summary">
+        <div class="summary-card">
+          <h3>Your booking</h3>
+          <div class="summary-list" id="sumList"></div>
+          <div class="summary-meta">
+            <div><svg><use href="public/icons/sprite.svg#calendar"/></svg><span id="sumDate" class="unset">Date not selected</span></div>
+            <div><svg><use href="public/icons/sprite.svg#clock"/></svg><span id="sumTime" class="unset">Time not selected</span></div>
+          </div>
+          <div class="summary-total">
+            <div class="lbl">Estimate</div>
+            <div class="amt" id="sumTotal">GH₵0</div>
+            <p class="note" id="sumNote"></p>
+            <p class="sum-deposit" id="sumDeposit" hidden></p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="mobile-bar" id="mobileBar">
+    <button class="mb-total" id="mbTotal" type="button" aria-controls="summary">
+      <small>Estimate</small>
+      <strong id="mbAmt">GH₵0</strong>
+    </button>
+    <button class="btn btn-primary" id="mbNext" type="button">Continue</button>
+  </div>
+
+  <script type="module" src="js/booking.js"></script>
+</body>
+</html>

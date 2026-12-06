@@ -1,0 +1,36 @@
+/* =====================================================================
+   PHILLIS TOUCH — MOTION
+   ===================================================================== */
+
+@keyframes spin    { to { transform: rotate(360deg); } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes cue     { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+@keyframes fadeUp  { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes heroIn  { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes pop     { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes draw    { to { stroke-dashoffset: 0; } }
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+
+/* Scroll reveal (activated by main.js) */
+.js .reveal { opacity: 0; transform: translateY(26px); transition: opacity 1s var(--ease), transform 1s var(--ease); transition-delay: var(--d, 0s); }
+.js .reveal.in { opacity: 1; transform: none; }
+
+/* Hero entrance */
+.hero-copy > * { animation: fadeUp 1s var(--ease) both; }
+.hero-copy > *:nth-child(1) { animation-delay: .1s; }
+.hero-copy > *:nth-child(2) { animation-delay: .2s; }
+.hero-copy > *:nth-child(3) { animation-delay: .3s; }
+.hero-copy > *:nth-child(4) { animation-delay: .4s; }
+.hero-copy > *:nth-child(5) { animation-delay: .5s; }
+.hero-visual .media { animation: heroIn 1.6s var(--ease) both; }
+.hero-visual .frame-line, .hero-badge { animation: fadeIn 1.4s .6s var(--ease) both; }
+
+/* Booking step transitions */
+.step-panel.entering { animation: fadeUp .55s var(--ease) both; }
+.skeleton { background: linear-gradient(90deg, var(--pink-50) 25%, var(--pink-100) 50%, var(--pink-50) 75%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .js .reveal { opacity: 1; transform: none; }
+}

@@ -1,0 +1,104 @@
+/* =====================================================================
+   PHILLIS TOUCH — RESPONSIVE (mobile-first)
+   ---------------------------------------------------------------------
+   The base styles in styles.css / booking.css ARE the phone design.
+   These layers only ADD layout as the screen grows:
+     ≥ 560px  large phones
+     ≥ 700px  tablets
+     ≥ 961px  laptops & desktops
+     ≥ 1200px wide screens
+   ===================================================================== */
+
+/* Phone-only details */
+@media (max-width: 559px) {
+  .booking-header .help .hide-sm { display: none; }
+}
+@media (max-width: 419px) {
+  .nav-logo img.word { display: none; }
+}
+
+/* ---------------- ≥ 560px ---------------- */
+@media (min-width: 560px) {
+  .hero-actions .btn { flex: 0 0 auto; }
+  .hero-note { max-width: 27rem; }
+  .services-slider { --slide-w: 62%; }
+  .gallery-slider { --slide-w: 56%; }
+  .slider.contact-slider { --slide-w: 34%; }
+  .pillars { --slide-w: 48%; }
+  .confirm-actions .btn { flex: 0 0 auto; }
+}
+
+/* ---------------- ≥ 700px (tablet) ---------------- */
+@media (min-width: 700px) {
+  .slider { --slide-gap: 1.25rem; }
+  .services-slider { --slide-w: calc((100% - var(--slide-gap)) / 2.15); }
+  .service-card .media { aspect-ratio: 4 / 4.4; }
+  .gallery-slider { --slide-w: 40%; }
+  .slider.contact-slider { --slide-w: 28%; }
+
+
+  /* Booking */
+  .panel { --panel-pad: clamp(1.75rem, 3.5vw, 2.75rem); border-radius: var(--radius-lg); }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .time-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .confirm-details div { flex-direction: row; justify-content: space-between; gap: 1.5rem; }
+  .confirm-details dd { text-align: right; }
+
+  /* Booking option cards become a 2-column grid once there's room */
+  .slider--until-md .slider-track {
+    display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+    overflow: visible; padding: 0; margin: 0;
+  }
+  .slider--until-md .slider-ui { display: none; }
+}
+
+/* ---------------- ≥ 961px (desktop) ---------------- */
+@media (min-width: 961px) {
+  :root { --nav-h: 76px; }
+  .nav-links { display: flex; }
+  .nav-toggle { display: none; }
+  .drawer { display: none; }
+
+  .section-head.split { grid-template-columns: 1fr auto; }
+
+  .hero { min-height: 100svh; }
+  .hero::before { inset: 0 0 auto auto; width: 50%; height: 100%; }
+  .hero-grid { grid-template-columns: 1.05fr .95fr; gap: clamp(2rem, 6vw, 6rem); }
+  .hero-copy .display { max-width: 11ch; }
+  /* Desktop: the whole arch always fits inside the window */
+  .hero-visual { justify-self: end; order: 0; width: min(100%, 520px, calc((100svh - var(--nav-h) - 7rem) * 4 / 5.1)); }
+  .hero-visual .media { aspect-ratio: 4 / 5.1; }
+  .hero-badge { left: -2.5rem; width: 128px; height: 128px; }
+  .scroll-cue { display: grid; }
+
+  .slider { --slide-gap: 1.75rem; }
+  .services-slider { --slide-w: calc((100% - 2 * var(--slide-gap)) / 3); }
+  .gallery-slider { --slide-w: 30%; }
+  .gallery-slider .gallery-item { aspect-ratio: auto; height: clamp(420px, 40vw, 560px); }
+  .gallery-slider .gallery-item.wide { flex-basis: 46%; }
+
+  /* Small card rows settle into a grid on desktop (they all fit) */
+  .slider--until-lg .slider-track {
+    display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+    overflow: visible; padding: 0; margin: 0;
+  }
+  .slider--until-lg .slider-ui { display: none; }
+  .pillars .pillar { padding: 0; border: 0; background: none; }
+
+  .about-grid { grid-template-columns: 1fr 1fr; }
+  .cta-band { grid-template-columns: 1.3fr auto; }
+  .footer { padding-bottom: 2rem; }
+  .fab-book { display: none; }
+
+
+  /* Booking: summary sidebar replaces the bottom bar */
+  .booking-shell { grid-template-columns: minmax(0, 1fr) 320px; padding-bottom: 6rem; }
+  .summary, .summary.sheet-open { display: grid; position: sticky; inset: auto; top: 92px; padding: 0; max-height: none; overflow: visible; animation: none; z-index: auto; }
+  .mobile-bar, .sheet-backdrop.show { display: none; }
+  .panel-actions .btn-next { display: inline-flex; }
+  .panel-actions:has(.btn-back[hidden]) { display: flex; }
+}
+
+@media (min-width: 1200px) {
+  .booking-shell { grid-template-columns: minmax(0, 1fr) 360px; }
+}
