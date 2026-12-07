@@ -750,8 +750,6 @@ function back() {
 /* ================================================================
  * Events
  * ================================================================ */
-panel.addEventListener('input', e => { e.target.closest('.field.invalid')?.classList.remove('invalid'); });
-
 panel.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'svc') {
