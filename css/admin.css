@@ -197,3 +197,6 @@ table.bk .hide-md { display: none; }
   .row-actions { display: flex; gap: .5rem; }
   .row-actions .btn-xs { flex: 1; }
 }
+
+/* ---------- Home service ---------- */
+.home-tag { display: inline-block; margin-left: .35rem; padding: .1rem .45rem; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; background: #F3E6D0; color: #8A6420; }

@@ -63,6 +63,8 @@ create table if not exists public.business_settings (
   -- Unpaid requests release their slot after deposit_hold_hours.
   deposit_percent           int not null default 50 check (deposit_percent between 0 and 100),
   deposit_hold_hours        int not null default 12 check (deposit_hold_hours between 1 and 168),
+  -- Home service: offered or not. The travel fee is quoted per location by the studio.
+  home_service_enabled      boolean not null default true,
   updated_at                timestamptz not null default now()
 );
 
@@ -118,6 +120,9 @@ create table if not exists public.bookings (
                         check (deposit_status in ('none','awaiting','paid','waived')),
   deposit_paid_at       timestamptz,
   hold_expires_at       timestamptz,               -- unpaid request releases its slot after this
+  visit_type            text not null default 'studio' check (visit_type in ('studio','home')),
+  home_address          text,                      -- required when visit_type = 'home'
+  home_landmark         text,
   admin_note            text,
   source                text not null default 'website',
   created_at            timestamptz not null default now(),
@@ -137,6 +142,13 @@ alter table public.bookings add column if not exists deposit_amount numeric(10,2
 alter table public.bookings add column if not exists deposit_status text not null default 'none';
 alter table public.bookings add column if not exists deposit_paid_at timestamptz;
 alter table public.bookings add column if not exists hold_expires_at timestamptz;
+-- Upgrade path for home service (safe to re-run).
+alter table public.business_settings add column if not exists home_service_enabled boolean not null default true;
+alter table public.bookings add column if not exists visit_type text not null default 'studio';
+alter table public.bookings add column if not exists home_address text;
+alter table public.bookings add column if not exists home_landmark text;
+alter table public.bookings drop constraint if exists bookings_visit_type_check;
+alter table public.bookings add constraint bookings_visit_type_check check (visit_type in ('studio','home'));
 alter table public.bookings drop constraint if exists bookings_status_check;
 alter table public.bookings add constraint bookings_status_check
   check (status in ('pending','confirmed','rejected','cancelled','completed','no_show','expired'));
@@ -278,6 +290,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Create a booking. Every rule is validated here; the client is never trusted.
+-- (The older 8-argument version is dropped so only one signature exists.)
+drop function if exists public.create_booking(jsonb, date, text, text, text, text, text, text);
 create or replace function public.create_booking(
   p_items                jsonb,      -- [{ "id": "gel-natural", "qty": 1 }, …]
   p_date                 date,
@@ -286,7 +300,10 @@ create or replace function public.create_booking(
   p_phone                text,
   p_email                text default null,
   p_notes                text default null,
-  p_reference_image_path text default null
+  p_reference_image_path text default null,
+  p_visit_type           text default 'studio',  -- 'studio' | 'home'
+  p_home_address         text default null,
+  p_home_landmark        text default null
 ) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
@@ -329,6 +346,13 @@ begin
   if length(coalesce(p_notes, '')) > 2000 then
     raise exception 'NOTES_TOO_LONG';
   end if;
+  if coalesce(p_visit_type, 'studio') not in ('studio', 'home') then
+    raise exception 'INVALID_VISIT_TYPE';
+  end if;
+  if p_visit_type = 'home' and (coalesce(length(trim(p_home_address)), 0) < 5
+     or length(p_home_address) > 300 or length(coalesce(p_home_landmark, '')) > 200) then
+    raise exception 'INVALID_ADDRESS';
+  end if;
   if p_items is null or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 20 then
     raise exception 'NO_SERVICES';
@@ -343,6 +367,9 @@ begin
   select * into s from public.business_settings where id = 1;
   if not found or s.default_duration_minutes is null then
     raise exception 'BOOKING_NOT_CONFIGURED';
+  end if;
+  if p_visit_type = 'home' and not s.home_service_enabled then
+    raise exception 'HOME_SERVICE_OFF';
   end if;
 
   select * into h from public.availability where weekday = extract(dow from p_date)::int;
@@ -467,12 +494,15 @@ begin
       reference, customer_id, customer_name, customer_phone, customer_email, items,
       appointment_date, start_time, starts_at, ends_at, blocked_until, duration_minutes,
       estimate_min, estimate_max, estimate_open, notes, reference_image_path, status,
-      deposit_amount, deposit_status, hold_expires_at)
+      deposit_amount, deposit_status, hold_expires_at, visit_type, home_address, home_landmark)
     values (
       v_ref, v_customer, trim(p_full_name), v_phone, nullif(trim(p_email), ''), v_items,
       p_date, v_time, v_start, v_end, v_until, v_dur,
       v_min, v_max, v_open, nullif(trim(p_notes), ''), v_image, v_status,
-      v_deposit, case when v_deposit > 0 then 'awaiting' else 'none' end, v_hold);
+      v_deposit, case when v_deposit > 0 then 'awaiting' else 'none' end, v_hold,
+      coalesce(p_visit_type, 'studio'),
+      case when p_visit_type = 'home' then trim(p_home_address) end,
+      case when p_visit_type = 'home' then nullif(trim(p_home_landmark), '') end);
   exception when exclusion_violation then
     raise exception 'SLOT_TAKEN';
   end;
@@ -482,11 +512,11 @@ begin
     'starts_at', v_start, 'ends_at', v_end, 'duration_minutes', v_dur,
     'estimate_min', v_min, 'estimate_max', v_max, 'estimate_open', v_open,
     'deposit_amount', v_deposit, 'deposit_percent', s.deposit_percent, 'hold_expires_at', v_hold,
-    'items', v_items);
+    'visit_type', coalesce(p_visit_type, 'studio'), 'items', v_items);
 end $$;
 
-revoke all on function public.create_booking(jsonb, date, text, text, text, text, text, text) from public;
-grant execute on function public.create_booking(jsonb, date, text, text, text, text, text, text) to anon, authenticated;
+revoke all on function public.create_booking(jsonb, date, text, text, text, text, text, text, text, text, text) from public;
+grant execute on function public.create_booking(jsonb, date, text, text, text, text, text, text, text, text, text) to anon, authenticated;
 revoke all on function public.expire_unpaid_bookings() from public;
 grant execute on function public.expire_unpaid_bookings() to authenticated;
 revoke all on function public.get_busy_ranges(date, date) from public;

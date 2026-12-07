@@ -33,7 +33,8 @@ const state = {
   date: null, time: null,
   view: null,                   // { y, m } calendar month
   busy: new Map(),              // 'YYYY-MM' → ranges
-  details: { name: '', phone: '', email: '', notes: '' },
+  visit: 'studio',              // 'studio' | 'home' (home = travel fee quoted by the studio)
+  details: { name: '', phone: '', email: '', notes: '', address: '', landmark: '' },
   file: null, filePreview: null,
   error: null, submitting: false, result: null,
 };
@@ -47,6 +48,10 @@ const est = () => estimate(items());
 const configured = () => isBookingConfigured(state.settings);
 const depositPct = () => Number(state.settings?.depositPercent) || 0;
 const deposit = () => depositFor(est(), depositPct());
+const homeOffered = () => state.settings?.homeServiceEnabled !== false;
+const isHome = () => state.visit === 'home' && homeOffered();
+const VISIT_LABEL = { studio: 'At the studio', home: 'Home service' };
+const TRAVEL_NOTE = 'Travel fee depends on your location. We confirm it on WhatsApp.';
 
 function lineEstimate(i) {
   if (i.service.unit === 'each') return `${formatEstimate(estimate([i]))}`;
@@ -62,7 +67,7 @@ function lineName(i) {
 function saveDraft() {
   try {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
-      selected: [...state.selected], date: state.date, time: state.time, details: state.details, maxStep: state.maxStep,
+      selected: [...state.selected], date: state.date, time: state.time, details: state.details, maxStep: state.maxStep, visit: state.visit,
     }));
   } catch { /* storage unavailable */ }
 }
@@ -72,6 +77,7 @@ function loadDraft() {
     if (!d) return;
     d.selected?.forEach(([id, q]) => state.byId[id] && state.selected.set(id, q));
     state.details = { ...state.details, ...d.details };
+    if (d.visit === 'home' || d.visit === 'studio') state.visit = d.visit;
     state.date = d.date || null;
     state.time = d.time || null;
   } catch { /* ignore */ }
@@ -130,8 +136,12 @@ function renderSummary() {
   const e = est();
   const total = list.length ? formatEstimate(e) : `${CONFIG.currency}0`;
   $('#sumTotal').textContent = total;
-  $('#mbAmt').textContent = total;
-  $('#sumNote').textContent = list.length && e.variable ? 'Final price confirmed by the studio.' : '';
+  $('#mbAmt').textContent = list.length && isHome() ? `${total} + travel` : total;
+  $('#sumNote').textContent = !list.length ? ''
+    : isHome() ? `+ travel fee for home service. ${e.variable ? 'Final price' : 'Fee'} confirmed by the studio.`
+    : e.variable ? 'Final price confirmed by the studio.' : '';
+  const sv = $('#sumVisit');
+  if (sv) sv.textContent = isHome() ? 'Home service' : 'At the studio';
   const dep = $('#sumDeposit');
   if (dep) {
     dep.hidden = !list.length || deposit() <= 0;
@@ -230,9 +240,19 @@ function viewServices() {
       </div>`;
   }).join('');
 
+  const visitChoice = homeOffered() ? `
+    <div class="visit-choice" role="radiogroup" aria-label="Where would you like your appointment?">
+      ${['studio', 'home'].map(v => `
+        <button type="button" class="visit-opt ${state.visit === v ? 'on' : ''}" role="radio" aria-checked="${state.visit === v}" data-visit="${v}">
+          ${icon(v === 'home' ? 'pin' : 'sparkle')}
+          <span><strong>${VISIT_LABEL[v]}</strong><small>${v === 'home' ? '+ travel fee' : 'Visit us'}</small></span>
+        </button>`).join('')}
+    </div>
+    ${isHome() ? `<p class="visit-note">${TRAVEL_NOTE}</p>` : ''}` : '';
   return `
     ${head(1, 'What would you like?')}
     ${errorBox()}
+    ${visitChoice}
     <p class="menu-key"><span class="star" aria-hidden="true">✱</span> Price range: depends on length &amp; design. We confirm your price.</p>
     ${sections}
     ${actions('Next', { back: false, disabled: !state.selected.size })}`;
@@ -378,6 +398,17 @@ function viewDetails() {
         <input class="input" id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="054 000 0000" value="${esc(d.phone)}" required maxlength="20">
         <span class="err">Please enter a valid phone number.</span>
       </div>
+      ${isHome() ? `
+      <div class="field full" data-f="address">
+        <label for="fAddress">Home address <span class="opt">(area &amp; street)</span></label>
+        <input class="input" id="fAddress" name="address" autocomplete="street-address" placeholder="e.g. East Legon, 12 Lagos Ave" value="${esc(d.address)}" required maxlength="300">
+        <span class="err">Please enter your area and address.</span>
+      </div>
+      <div class="field full" data-f="landmark">
+        <label for="fLandmark">Landmark <span class="opt">(optional)</span></label>
+        <input class="input" id="fLandmark" name="landmark" placeholder="Near…" value="${esc(d.landmark)}" maxlength="200">
+      </div>
+      <p class="visit-note full">${TRAVEL_NOTE}</p>` : ''}
       <details class="extras full" ${state.extrasOpen || d.email || d.notes || state.file ? 'open' : ''}>
         <summary>Add a note or photo <span class="opt">(optional)</span></summary>
         <div class="extras-body">
@@ -426,7 +457,11 @@ function readDetails() {
   if (!f) return true;
   const v = Object.fromEntries(new FormData(f));
   state.extrasOpen = !!$('.extras', f)?.open;
-  state.details = { name: (v.name || '').trim(), phone: (v.phone || '').trim(), email: (v.email || '').trim(), notes: (v.notes || '').trim() };
+  state.details = {
+    ...state.details,
+    name: (v.name || '').trim(), phone: (v.phone || '').trim(), email: (v.email || '').trim(), notes: (v.notes || '').trim(),
+    ...(isHome() ? { address: (v.address || '').trim(), landmark: (v.landmark || '').trim() } : {}),
+  };
   saveDraft();
   return v.website ? 'bot' : true;
 }
@@ -438,6 +473,7 @@ function validateDetails(show = true) {
     phone: phoneDigits(d.phone).length < 9 || phoneDigits(d.phone).length > 15,
     email: !!d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email),
     notes: d.notes.length > 2000,
+    address: isHome() && (d.address.length < 5 || d.address.length > 300),
   };
   if (show) {
     if (bad.email || bad.notes) { const x = $('.extras', panel); if (x) x.open = true; }
@@ -475,6 +511,10 @@ function viewReview() {
         <button type="button" class="edit" data-goto="1">Change</button>
       </div>
       <div class="review-row">
+        <div>${isHome() ? `<div>Home service</div><div class="small muted">${esc(d.address)}${d.landmark ? ` · ${esc(d.landmark)}` : ''}</div>` : 'At the studio'}</div>
+        <button type="button" class="edit" data-goto="${isHome() ? 4 : 1}">Change</button>
+      </div>
+      <div class="review-row">
         <div>${formatLongDate(state.date)} · ${formatTime(state.time)}</div>
         <button type="button" class="edit" data-goto="2">Change</button>
       </div>
@@ -483,8 +523,8 @@ function viewReview() {
         <button type="button" class="edit" data-goto="4">Change</button>
       </div>
       <div class="review-total">
-        <div><div class="muted small">Estimate</div>${e.variable ? `<div class="small muted">Final price confirmed by the studio</div>` : ''}</div>
-        <div class="amt">${formatEstimate(e)}</div>
+        <div><div class="muted small">Estimate</div>${isHome() ? `<div class="small muted">Plus travel fee, confirmed by the studio</div>` : e.variable ? `<div class="small muted">Final price confirmed by the studio</div>` : ''}</div>
+        <div class="amt">${formatEstimate(e)}${isHome() ? '<small class="plus-travel"> + travel</small>' : ''}</div>
       </div>
       ${deposit() > 0 ? `
       <div class="deposit-box">
@@ -513,9 +553,11 @@ async function submit() {
       items: items(), date: state.date, time: state.time,
       name: state.details.name, phone: normalisePhone(state.details.phone),
       email: state.details.email, notes: state.details.notes, referenceImage: state.file,
+      visitType: isHome() ? 'home' : 'studio', address: state.details.address, landmark: state.details.landmark,
     });
     if (!result?.reference) throw new BookingError(null);
-    state.result = { ...result, itemsSnapshot: items(), date: state.date, time: state.time, name: state.details.name, estimate: est() };
+    state.result = { ...result, itemsSnapshot: items(), date: state.date, time: state.time, name: state.details.name, estimate: est(),
+      visit: isHome() ? 'home' : 'studio', address: state.details.address, landmark: state.details.landmark };
     state.submitting = false;
     clearDraft();
     state.step = 6; state.maxStep = 6;
@@ -532,8 +574,10 @@ async function submit() {
       state.step = 3; state.maxStep = 3;
     } else if (['DAY_CLOSED', 'DATE_BLOCKED', 'TOO_FAR_AHEAD'].includes(code)) {
       state.date = null; state.time = null; state.busy.clear(); state.step = 2; state.maxStep = 2; loadMonth(true);
-    } else if (['INVALID_NAME', 'INVALID_PHONE', 'INVALID_EMAIL', 'NOTES_TOO_LONG'].includes(code)) {
+    } else if (['INVALID_NAME', 'INVALID_PHONE', 'INVALID_EMAIL', 'NOTES_TOO_LONG', 'INVALID_ADDRESS'].includes(code)) {
       state.step = 4;
+    } else if (code === 'HOME_SERVICE_OFF' || code === 'INVALID_VISIT_TYPE') {
+      state.visit = 'studio'; state.step = 1;
     } else if (['UNKNOWN_SERVICE', 'NO_SERVICES', 'ONE_SIZE_PER_GROUP', 'ADDON_REQUIRES_SERVICE', 'DUPLICATE_SERVICE'].includes(code)) {
       state.step = 1;
     }
@@ -579,6 +623,7 @@ function viewConfirmation() {
       ${r.demo ? `<span class="badge demo">Demo booking — not sent to the studio</span>` : ''}
       <h2>${awaitingDeposit ? 'Your date is <em>on hold</em>' : pending ? 'Request <em>received</em>' : 'You’re <em>booked</em>'}, ${esc(r.name.split(' ')[0])}.</h2>
       <p class="confirm-when">${formatLongDate(r.date)} · ${formatTime(r.time)}</p>
+      ${r.visit === 'home' ? `<p class="confirm-where">Home service · ${esc(r.address)}<br><span class="muted small">We’ll confirm your travel fee on WhatsApp.</span></p>` : ''}
       ${awaitingDeposit ? `<p class="muted">Pay your deposit to confirm it.</p>` : pending && !r.demo ? `<p class="muted">We’ll confirm on WhatsApp shortly.</p>` : ''}
       ${depositSteps}
       <div class="ref-chip"><small>Reference</small><strong>${esc(r.reference)}</strong></div>
@@ -598,11 +643,11 @@ function eventTimes(r) {
   return { start: fmt(start), end: fmt(end) };
 }
 const eventText = r => `Booking ${r.reference} — ${r.itemsSnapshot.map(lineName).join(', ')}. Questions: ${S.phoneDisplay} (WhatsApp).`;
-const eventLocation = () => S.location?.address ? `${S.name}, ${S.location.address}` : S.name;
+const eventLocation = r => r?.visit === 'home' ? r.address : S.location?.address ? `${S.name}, ${S.location.address}` : S.name;
 
 function googleCalUrl(r) {
   const t = eventTimes(r);
-  const p = new URLSearchParams({ action: 'TEMPLATE', text: `${S.name} appointment`, dates: `${t.start}/${t.end}`, details: eventText(r), location: eventLocation() });
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: `${S.name} appointment`, dates: `${t.start}/${t.end}`, details: eventText(r), location: eventLocation(r) });
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 function downloadIcs(r) {
@@ -612,7 +657,7 @@ function downloadIcs(r) {
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Phillis Touch//Booking//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${r.reference}@phillistouch`, `DTSTAMP:${eventTimes({ starts_at: new Date().toISOString(), ends_at: new Date().toISOString() }).start}`,
     `DTSTART:${t.start}`, `DTEND:${t.end}`, `SUMMARY:${escIcs(S.name + ' appointment')}`,
-    `DESCRIPTION:${escIcs(eventText(r))}`, `LOCATION:${escIcs(eventLocation())}`,
+    `DESCRIPTION:${escIcs(eventText(r))}`, `LOCATION:${escIcs(eventLocation(r))}`,
     'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:Phillis Touch appointment', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');
@@ -636,7 +681,8 @@ function waConfirmUrl(r) {
     `Name: ${r.name}`,
     `Services: ${r.itemsSnapshot.map(lineName).join(', ')}`,
     `Date: ${formatLongDate(r.date)} at ${formatTime(r.time)}`,
-    `Estimate: ${formatEstimate(r.estimate)}`,
+    r.visit === 'home' ? `Home service: ${r.address}${r.landmark ? ` (near ${r.landmark})` : ''}` : 'At the studio',
+    `Estimate: ${formatEstimate(r.estimate)}${r.visit === 'home' ? ' + travel fee (please confirm)' : ''}`,
   ].join('\n');
   return `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`;
 }
@@ -704,6 +750,8 @@ function back() {
 /* ================================================================
  * Events
  * ================================================================ */
+panel.addEventListener('input', e => { e.target.closest('.field.invalid')?.classList.remove('invalid'); });
+
 panel.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'svc') {
@@ -752,6 +800,11 @@ panel.addEventListener('click', e => {
     $$('.slot', panel).forEach(b => b.setAttribute('aria-pressed', b.dataset.time === state.time));
     $('.btn-next', panel)?.removeAttribute('disabled');
     renderSummary(); renderMobileBar();
+    return;
+  }
+  if (t.dataset.visit) {
+    state.visit = t.dataset.visit; saveDraft();
+    const y = scrollY; render(); scrollTo({ top: y });
     return;
   }
   if (t.dataset.goto) { if (state.step === 4) readDetails(); goTo(Number(t.dataset.goto)); return; }

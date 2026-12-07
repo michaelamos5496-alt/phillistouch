@@ -130,3 +130,11 @@ supabase/schema.sql Database, RLS, functions, storage, seed data
 css/                styles · animations · booking · admin · responsive
 public/brand/       Logo files (transparent PNGs made from the supplied logo)
 ```
+
+## Studio or home service
+
+Customers choose **At the studio** or **Home service** on step 1. Home service asks for the area/address (and an optional landmark).
+The travel fee depends on the location, so the site never shows an amount: it says "+ travel fee", and the studio quotes it on WhatsApp.
+The deposit is still a % of the lowest service price (the travel fee is not included).
+Turn home service on or off in the dashboard → Availability → *Offer home visits*.
+After updating, re-run `supabase/schema.sql` in Supabase (it adds `visit_type`, `home_address`, `home_landmark`, `home_service_enabled`).

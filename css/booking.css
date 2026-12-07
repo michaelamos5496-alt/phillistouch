@@ -311,3 +311,25 @@ textarea.input { min-height: 120px; resize: vertical; line-height: 1.5; }
 .mobile-bar .mb-total { min-height: 44px; }
 @media (max-width: 359px) { .booking-header .help a { min-width: 44px; justify-content: center; } }
 @media (max-height: 500px) and (orientation: landscape) { .cal-day { height: 40px; } .cal-grid { gap: .25rem; } }
+
+/* ---------- Studio or home service ---------- */
+.visit-choice { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 0 .75rem; }
+.visit-opt {
+  display: flex; align-items: center; gap: .7rem; min-height: 64px; padding: .8rem .9rem; min-width: 0;
+  background: var(--ivory, #fff); border: 1.5px solid var(--line-soft, #e8dcd6); border-radius: 16px;
+  text-align: left; color: var(--cocoa, #302421); cursor: pointer; transition: border-color .2s, background .2s;
+}
+.visit-opt svg { width: 22px; height: 22px; flex: none; color: var(--rose-700, #9b5a5a); }
+.visit-opt span { display: grid; gap: .1rem; min-width: 0; }
+.visit-opt strong { font-size: .95rem; font-weight: 600; line-height: 1.2; }
+.visit-opt small { font-size: .8rem; color: var(--muted, #8a7f7b); }
+.visit-opt.on { border-color: var(--cocoa, #302421); background: var(--blush, #f7ecea); }
+.visit-note { margin: 0 0 1rem; font-size: .85rem; color: var(--muted, #8a7f7b); }
+.form-grid .visit-note { margin: -.25rem 0 .25rem; }
+.plus-travel { font-size: .8rem; font-weight: 500; color: var(--muted, #8a7f7b); }
+.confirm-where { margin: .25rem 0 .5rem; text-align: center; }
+@media (max-width: 359px) {
+  .visit-choice { gap: .45rem; }
+  .visit-opt { padding: .7rem; gap: .5rem; }
+  .visit-opt svg { display: none; }
+}

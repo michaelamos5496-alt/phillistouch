@@ -48,6 +48,9 @@ const MESSAGES = {
   TOO_MANY_BOOKINGS: 'You already have several upcoming bookings. Please message the studio on WhatsApp.',
   BOOKING_NOT_CONFIGURED: 'Online booking is not open yet. Please message the studio on WhatsApp.',
   NOTES_TOO_LONG: 'Your notes are a little long — please shorten them.',
+  INVALID_ADDRESS: 'Please enter the address for your home service.',
+  INVALID_VISIT_TYPE: 'Please choose studio or home service.',
+  HOME_SERVICE_OFF: 'Home service isn’t available right now — please choose the studio.',
 };
 export class BookingError extends Error {
   constructor(code, fallback) {
@@ -129,6 +132,7 @@ const live = {
       requireApproval: s.require_approval ?? true,
       depositPercent: s.deposit_percent ?? 50,
       depositHoldHours: s.deposit_hold_hours ?? 12,
+      homeServiceEnabled: s.home_service_enabled ?? true,
       serviceDurations: Object.fromEntries(svc.data.filter(r => r.duration_minutes != null).map(r => [r.id, r.duration_minutes])),
       blockedDates: blk.data.map(b => b.date),
       blockedDetails: blk.data,
@@ -158,6 +162,9 @@ const live = {
       p_date: b.date, p_time: b.time,
       p_full_name: b.name, p_phone: b.phone, p_email: b.email || null,
       p_notes: b.notes || null, p_reference_image_path: imagePath,
+      p_visit_type: b.visitType === 'home' ? 'home' : 'studio',
+      p_home_address: b.visitType === 'home' ? b.address : null,
+      p_home_landmark: b.visitType === 'home' ? (b.landmark || null) : null,
     });
     if (error) throw new BookingError(codeFrom(error));
     if (!data?.reference) throw new BookingError(null);
@@ -221,6 +228,7 @@ const live = {
       min_notice_hours: s.minNoticeHours, max_advance_days: s.maxAdvanceDays,
       default_duration_minutes: s.defaultDurationMinutes || null, require_approval: s.requireApproval,
       deposit_percent: s.depositPercent ?? 50, deposit_hold_hours: s.depositHoldHours ?? 12,
+      home_service_enabled: s.homeServiceEnabled ?? true,
     });
     if (error) throw error;
     const rows = Object.entries(s.workingHours).map(([d, h]) => ({
@@ -280,6 +288,9 @@ const demo = {
     const settings = await demo.getSettings();
     if (!b.name || b.name.trim().length < 2) throw new BookingError('INVALID_NAME');
     if (String(b.phone).replace(/\D/g, '').length < 9) throw new BookingError('INVALID_PHONE');
+    const home = b.visitType === 'home';
+    if (home && settings.homeServiceEnabled === false) throw new BookingError('HOME_SERVICE_OFF');
+    if (home && (!b.address || b.address.trim().length < 5)) throw new BookingError('INVALID_ADDRESS');
     if (dateStatus(b.date, settings) !== 'open') throw new BookingError('DAY_CLOSED');
     const duration = totalDuration(b.items, settings);
     const busy = await demo.getBusyRanges(b.date, b.date);
@@ -308,6 +319,8 @@ const demo = {
       status: deposit > 0 || settings.requireApproval ? 'pending' : 'confirmed',
       deposit_amount: deposit, deposit_percent: settings.depositPercent || 0,
       deposit_status: deposit > 0 ? 'awaiting' : 'none', deposit_paid_at: null, hold_expires_at: hold,
+      visit_type: home ? 'home' : 'studio', home_address: home ? b.address.trim() : null,
+      home_landmark: home ? (b.landmark?.trim() || null) : null,
       admin_note: null, source: 'website-demo', created_at: new Date().toISOString(),
     };
     const all = demoBookings();

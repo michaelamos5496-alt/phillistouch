@@ -74,6 +74,7 @@ export const CONFIG = {
     requireApproval: true,
     depositPercent: 50,     // % of the lowest estimate, paid to secure the date
     depositHoldHours: 12,   // unpaid requests release their slot after this
+    homeServiceEnabled: true, // home visits offered; travel fee quoted per location
     serviceDurations: {}, // e.g. { 'gel-natural': 60 }
     blockedDates: [],
   },

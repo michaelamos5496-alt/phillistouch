@@ -176,7 +176,7 @@ function bookingRows(list, { actions = true, empty = 'No appointments' } = {}) {
   return list.map(b => `
     <tr data-open="${b.id}">
       <td class="when"><strong>${fmtTime(b)}</strong><span>${fmtWhen(b)}</span></td>
-      <td class="who"><strong>${esc(b.customer_name)}</strong><span>${esc(b.customer_phone)}</span></td>
+      <td class="who"><strong>${esc(b.customer_name)}${b.visit_type === 'home' ? ' <span class="home-tag">Home</span>' : ''}</strong><span>${esc(b.customer_phone)}</span></td>
       <td class="hide-md">${esc(itemsText(b))}</td>
       <td class="hide-md">${esc(estText(b))}</td>
       <td>${awaitingDeposit(b) ? '<span class="badge pending">Awaiting deposit</span>' : badge(b.status)}${depositTag(b)}</td>
@@ -336,6 +336,10 @@ function viewAvailability() {
             <div class="field"><label>Book up to (days ahead)</label><input class="input" type="number" min="1" max="365" name="maxAdvanceDays" value="${s.maxAdvanceDays}"></div>
             <div class="field"><label>Deposit to secure a date (%)</label><input class="input" type="number" min="0" max="100" step="5" name="depositPercent" value="${s.depositPercent ?? 50}"><span class="hint">Of the lowest price. 0 = no deposit.</span></div>
             <div class="field"><label>Hold unpaid requests for (hours)</label><input class="input" type="number" min="1" max="168" name="depositHoldHours" value="${s.depositHoldHours ?? 12}"><span class="hint">After this the time is released.</span></div>
+            <div class="field"><label>Home service</label>
+              <label class="switch" style="min-height:46px"><input type="checkbox" name="homeServiceEnabled" ${s.homeServiceEnabled !== false ? 'checked' : ''}><i></i> Offer home visits</label>
+              <span class="hint">Customers add their address. You quote the travel fee on WhatsApp.</span>
+            </div>
             <div class="field"><label>Bookings without a deposit</label>
               <label class="switch" style="min-height:46px"><input type="checkbox" name="requireApproval" ${s.requireApproval ? 'checked' : ''}><i></i> Require my approval</label>
             </div>
@@ -407,7 +411,9 @@ async function openDetail(id) {
       <div class="dp-sec"><h4>Appointment</h4><div class="kv">
         <div><span>Date</span><span>${formatLongDate(b.appointment_date)}</span></div>
         <div><span>Time</span><span>${fmtTime(b)} · ${formatDuration(b.duration_minutes)}</span></div>
-        <div><span>Estimate</span><span>${esc(estText(b))}</span></div>
+        <div><span>Where</span><span>${b.visit_type === 'home' ? 'Home service' : 'At the studio'}</span></div>
+        ${b.visit_type === 'home' ? `<div><span>Address</span><span>${esc(b.home_address || '')}${b.home_landmark ? `<br><small class="muted">Near ${esc(b.home_landmark)}</small>` : ''}</span></div>` : ''}
+        <div><span>Estimate</span><span>${esc(estText(b))}${b.visit_type === 'home' ? ' + travel fee' : ''}</span></div>
         <div><span>Booked</span><span>${new Date(b.created_at).toLocaleString('en-GB', { timeZone: 'Africa/Accra' })}</span></div>
       </div></div>
       ${Number(b.deposit_amount) > 0 ? `
@@ -553,6 +559,7 @@ async function saveAvailability(e) {
       minNoticeHours: num('minNoticeHours') || 0,
       maxAdvanceDays: num('maxAdvanceDays') || 60,
       requireApproval: f.requireApproval.checked,
+      homeServiceEnabled: f.homeServiceEnabled.checked,
       depositPercent: Math.min(100, Math.max(0, num('depositPercent'))),
       depositHoldHours: Math.min(168, Math.max(1, num('depositHoldHours') || 12)),
     };
