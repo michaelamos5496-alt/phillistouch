@@ -152,7 +152,7 @@ function renderSummary() {
 function renderMobileBar() {
   const bar = $('#mobileBar'), btn = $('#mbNext');
   bar.style.display = state.step === 6 ? 'none' : '';
-  btn.textContent = state.step === 5 ? (deposit() > 0 ? 'Hold my date' : 'Book now') : 'Next';
+  btn.textContent = state.step === 5 ? 'Send on WhatsApp' : 'Next';
   const ok = canAdvance();
   btn.toggleAttribute('disabled', !ok || state.submitting);
 }
@@ -504,7 +504,7 @@ function viewReview() {
   return `
     ${head(5, 'All good?')}
     ${errorBox()}
-    ${isDemo ? `<div class="alert demo">${icon('info')}<span><strong>Preview:</strong> not sent to the studio.</span></div>` : ''}
+    <div class="alert info">${icon('whatsapp')}<span>Your booking is sent to the studio on <strong>WhatsApp</strong>. When it opens, just press <strong>Send</strong>.</span></div>
     <div class="review-card">
       <div class="review-row">
         <div>${list.map(i => `<div>${esc(lineName(i))}</div>`).join('')}</div>
@@ -539,7 +539,7 @@ function viewReview() {
     <div class="panel-actions">
       <button type="button" class="btn-back" data-action="back">${icon('arrow-left')} Back</button>
       <button type="button" class="btn btn-primary btn-next" data-action="submit" ${state.submitting ? 'disabled' : ''}>
-        ${state.submitting ? '<span class="spinner"></span> Booking…' : `${deposit() > 0 ? 'Hold my date' : 'Book now'} ${icon('arrow')}`}
+        ${state.submitting ? '<span class="spinner"></span> Booking…' : `${icon('whatsapp')} Send booking on WhatsApp`}
       </button>
     </div>`;
 }
@@ -547,6 +547,9 @@ function viewReview() {
 async function submit() {
   if (state.submitting) return;
   if (!validateDetails(false)) { goTo(4); return; }
+  // Open the WhatsApp tab now, inside the tap, so Safari doesn't block it as a pop-up.
+  let waWin = null;
+  try { waWin = window.open('', '_blank'); } catch { waWin = null; }
   state.submitting = true; state.error = null; render();
   try {
     const result = await api.createBooking({
@@ -557,13 +560,19 @@ async function submit() {
     });
     if (!result?.reference) throw new BookingError(null);
     state.result = { ...result, itemsSnapshot: items(), date: state.date, time: state.time, name: state.details.name, estimate: est(),
-      visit: isHome() ? 'home' : 'studio', address: state.details.address, landmark: state.details.landmark };
+      visit: isHome() ? 'home' : 'studio', address: state.details.address, landmark: state.details.landmark,
+      phone: normalisePhone(state.details.phone), email: state.details.email, notes: state.details.notes, hasPhoto: !!state.file };
     state.submitting = false;
     clearDraft();
     state.step = 6; state.maxStep = 6;
     render({ focus: true });
+    // Send the booking to the studio's WhatsApp
+    const url = waConfirmUrl(state.result);
+    if (waWin && !waWin.closed) waWin.location.href = url;
+    else location.href = url;
   } catch (err) {
     console.error(err);
+    if (waWin && !waWin.closed) waWin.close();
     state.submitting = false;
     state.error = err.message || 'Something went wrong. Please try again.';
     const code = err.code;
@@ -620,15 +629,15 @@ function viewConfirmation() {
   return `
     <div class="confirm">
       <span class="confirm-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-      ${r.demo ? `<span class="badge demo">Demo booking — not sent to the studio</span>` : ''}
       <h2>${awaitingDeposit ? 'Your date is <em>on hold</em>' : pending ? 'Request <em>received</em>' : 'You’re <em>booked</em>'}, ${esc(r.name.split(' ')[0])}.</h2>
       <p class="confirm-when">${formatLongDate(r.date)} · ${formatTime(r.time)}</p>
       ${r.visit === 'home' ? `<p class="confirm-where">Home service · ${esc(r.address)}<br><span class="muted small">We’ll confirm your travel fee on WhatsApp.</span></p>` : ''}
-      ${awaitingDeposit ? `<p class="muted">Pay your deposit to confirm it.</p>` : pending && !r.demo ? `<p class="muted">We’ll confirm on WhatsApp shortly.</p>` : ''}
+      <p class="muted">Your booking has opened in WhatsApp. Press <strong>Send</strong> so the studio receives it. Didn’t open? Tap the button below.</p>
+      ${awaitingDeposit ? `<p class="muted">Then pay your deposit to confirm it.</p>` : ''}
       ${depositSteps}
       <div class="ref-chip"><small>Reference</small><strong>${esc(r.reference)}</strong></div>
       <div class="confirm-actions">
-        <a class="btn btn-primary" id="waConfirm" href="${waConfirmUrl(r)}" target="_blank" rel="noopener">${icon('whatsapp')} ${awaitingDeposit ? (hasMomo ? 'Send payment proof' : 'Get MoMo details') : 'Send on WhatsApp'}</a>
+        <a class="btn btn-primary" id="waConfirm" href="${waConfirmUrl(r)}" target="_blank" rel="noopener">${icon('whatsapp')} Send booking on WhatsApp</a>
         <button type="button" class="btn btn-ghost" data-action="ics">${icon('calendar')} Add to calendar</button>
       </div>
       <a class="small muted" href="${googleCalUrl(r)}" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px">Use Google Calendar</a>
@@ -672,18 +681,20 @@ function waConfirmUrl(r) {
   const awaiting = r.status === 'pending' && dep > 0;
   const hasMomo = !!(S.momo?.number && S.momo?.name);
   const msg = [
-    awaiting
-      ? (hasMomo
-        ? `Hello Phillis Touch! I've sent my ${formatMoney(dep)} deposit${r.demo ? ' (demo)' : ''}. Screenshot attached.`
-        : `Hello Phillis Touch! I'd like to pay my ${formatMoney(dep)} deposit${r.demo ? ' (demo)' : ''}. Please send your MoMo details.`)
-      : `Hello Phillis Touch! I just booked online${r.demo ? ' (demo)' : ''}.`,
-    `Reference: ${r.reference}`,
-    `Name: ${r.name}`,
-    `Services: ${r.itemsSnapshot.map(lineName).join(', ')}`,
-    `Date: ${formatLongDate(r.date)} at ${formatTime(r.time)}`,
-    r.visit === 'home' ? `Home service: ${r.address}${r.landmark ? ` (near ${r.landmark})` : ''}` : 'At the studio',
-    `Estimate: ${formatEstimate(r.estimate)}${r.visit === 'home' ? ' + travel fee (please confirm)' : ''}`,
-  ].join('\n');
+    `Hello Phillis Touch! I'd like to book an appointment.`,
+    ``,
+    `*Reference:* ${r.reference}`,
+    `*Name:* ${r.name}`,
+    r.phone ? `*Phone:* ${r.phone}` : null,
+    r.email ? `*Email:* ${r.email}` : null,
+    `*Services:* ${r.itemsSnapshot.map(lineName).join(', ')}`,
+    `*Date:* ${formatLongDate(r.date)} at ${formatTime(r.time)}`,
+    r.visit === 'home' ? `*Home service:* ${r.address}${r.landmark ? ` (near ${r.landmark})` : ''}` : '*Where:* At the studio',
+    `*Estimate:* ${formatEstimate(r.estimate)}${r.visit === 'home' ? ' + travel fee (please confirm)' : ''}`,
+    awaiting ? `*Deposit:* ${formatMoney(dep)}${hasMomo ? ' (I will send the MoMo screenshot)' : ' (please send your MoMo details)'}` : null,
+    r.notes ? `*Notes:* ${r.notes}` : null,
+    r.hasPhoto ? `I have a reference photo, I'll send it here.` : null,
+  ].filter(x => x !== null).join('\n');
   return `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -858,7 +869,7 @@ function wireLinks(root = document) {
 async function init() {
   wireLinks();
   if (isDemo) {
-    $('#demoBanner').innerHTML = `<div class="demo-banner" role="note"><strong>Preview</strong>Bookings aren’t sent to the studio yet. Sample hours.</div>`;
+    $('#demoBanner').innerHTML = '';
   }
   try {
     const [catalog, settings] = await Promise.all([api.getCatalog(), api.getSettings()]);
