@@ -12,6 +12,58 @@
 /* Phone-only details */
 @media (max-width: 559px) {
   .booking-header .help .hide-sm { display: none; }
+
+  /* Tighter type scale so everything sits comfortably on a phone */
+  :root {
+    --fs-xs: .6875rem;
+    --fs-sm: .8125rem;
+    --fs-base: .9375rem;
+    --fs-md: 1rem;
+    --fs-lg: 1.35rem;
+    --fs-xl: clamp(1.75rem, 7.5vw, 2.1rem);
+    --fs-2xl: clamp(2.3rem, 10.5vw, 2.85rem);
+    --nav-h: 64px;
+    --section: 3.75rem;
+    --radius-lg: 22px;
+  }
+  .nav.scrolled { --nav-h: 58px; }
+  .nav-logo img.mono { height: 28px; }
+  body { line-height: 1.55; }
+  .section-head { gap: .85rem; margin-bottom: 1.75rem; }
+
+  .btn { --bh: 46px; padding: 0 1.35rem; letter-spacing: .05em; }
+  .btn-sm { --bh: 38px; }
+  .link-arrow { letter-spacing: .12em; }
+
+  /* Service cards: smaller, so the next card peeks in */
+  .services-slider { --slide-w: 74%; --slide-gap: .85rem; }
+  .service-card .media { aspect-ratio: 4 / 3.3; }
+  .service-card .media .price-tag { top: .7rem; right: .7rem; padding: .3rem .65rem; }
+  .service-body { padding: 1rem 1.1rem 1.1rem; gap: .4rem; }
+  .service-body h3 { font-size: 1.35rem; }
+  .service-body p { line-height: 1.5; }
+  .service-foot { padding-top: .75rem; justify-content: flex-start; }
+  .service-foot .from { display: none; }   /* price already shown on the photo */
+  .service-foot .link-arrow { width: 100%; justify-content: space-between; white-space: nowrap; }
+
+  .gallery-slider { --slide-w: 70%; }
+  .gallery-item figcaption { font-size: 1.1rem; padding: 2rem 1rem .9rem; }
+  .pillar { padding: 1.1rem 1.15rem; }
+  .pillar h4 { font-size: 1.15rem; }
+  .strip-track span { font-size: 1.2rem; }
+  .strip-track { padding-block: .9rem; }
+  .contact-card { min-height: 150px; padding: 1.4rem 1rem; gap: .75rem; }
+  .contact-card .icon { width: 56px; height: 56px; border-radius: 18px; }
+  .contact-card .icon svg { width: 26px; height: 26px; }
+  .contact-card .name { font-size: 1.3rem; }
+  .cta-band { padding: 2.25rem 1.5rem; gap: 1.5rem; }
+  .drawer a.drawer-link { font-size: clamp(1.9rem, 8vw, 2.4rem); }
+  .hero-note { padding: .8rem 1rem; }
+  .hero-badge { width: 92px; height: 92px; }
+
+  /* Floating book button: slimmer and clear of the card text */
+  .fab-book { left: 1.25rem; right: 1.25rem; bottom: max(.85rem, env(safe-area-inset-bottom)); }
+  .fab-book .btn { --bh: 48px; font-size: var(--fs-xs); letter-spacing: .1em; }
 }
 @media (max-width: 419px) {
   .nav-logo img.word { display: none; }
