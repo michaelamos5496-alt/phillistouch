@@ -13,6 +13,11 @@
 @media (max-width: 559px) {
   .booking-header .help .hide-sm { display: none; }
 
+  /* Every phone gets the SAME layout: the root size follows screen width
+     (designed at 390px wide = 16px), and everything is sized in rem, so an
+     iPhone SE, 12 Pro or Pro Max all show identical proportions. */
+  html { font-size: clamp(12px, calc(100vw * 16 / 390), 17.6px); }
+
   /* Tighter type scale so everything sits comfortably on a phone */
   :root {
     --fs-xs: .6875rem;
@@ -20,19 +25,25 @@
     --fs-base: .9375rem;
     --fs-md: 1rem;
     --fs-lg: 1.35rem;
-    --fs-xl: clamp(1.75rem, 7.5vw, 2.1rem);
-    --fs-2xl: clamp(2.3rem, 10.5vw, 2.85rem);
-    --nav-h: 64px;
+    --fs-xl: 2rem;
+    --fs-2xl: 2.7rem;
+    --gutter: 1.25rem;
+    --nav-h: 4rem;
     --section: 3.75rem;
-    --radius-lg: 22px;
+    --radius: 1.1rem;
+    --radius-lg: 1.4rem;
   }
-  .nav.scrolled { --nav-h: 58px; }
-  .nav-logo img.mono { height: 28px; }
+  .nav.scrolled { --nav-h: 3.6rem; }
+  .nav-logo img.mono { height: 1.75rem; }
+  .nav-logo img.word { height: 1.2rem; }
+  .nav-toggle { width: 2.75rem; height: 2.75rem; }
   body { line-height: 1.55; }
   .section-head { gap: .85rem; margin-bottom: 1.75rem; }
 
-  .btn { --bh: 46px; padding: 0 1.35rem; letter-spacing: .05em; }
-  .btn-sm { --bh: 38px; }
+  .btn { --bh: 2.875rem; padding: 0 1.35rem; letter-spacing: .05em; }
+  .btn-sm { --bh: 2.375rem; }
+  .btn svg { width: 1rem; height: 1rem; }
+  .link-arrow svg { width: .875rem; height: .875rem; }
   .link-arrow { letter-spacing: .12em; }
 
   /* Service cards: smaller, so the next card peeks in */
@@ -52,18 +63,29 @@
   .pillar h4 { font-size: 1.15rem; }
   .strip-track span { font-size: 1.2rem; }
   .strip-track { padding-block: .9rem; }
-  .contact-card { min-height: 150px; padding: 1.4rem 1rem; gap: .75rem; }
-  .contact-card .icon { width: 56px; height: 56px; border-radius: 18px; }
-  .contact-card .icon svg { width: 26px; height: 26px; }
+  .contact-card { min-height: 9.4rem; padding: 1.4rem 1rem; gap: .75rem; }
+  .contact-card .icon { width: 3.5rem; height: 3.5rem; border-radius: 1.1rem; }
+  .contact-card .icon svg { width: 1.6rem; height: 1.6rem; }
   .contact-card .name { font-size: 1.3rem; }
   .cta-band { padding: 2.25rem 1.5rem; gap: 1.5rem; }
-  .drawer a.drawer-link { font-size: clamp(1.9rem, 8vw, 2.4rem); }
+  .drawer a.drawer-link { font-size: 2.2rem; }
   .hero-note { padding: .8rem 1rem; }
-  .hero-badge { width: 92px; height: 92px; }
+  /* Hero image sized by width, not screen height, so it matches on every phone */
+  .hero-visual { width: min(100%, 19.5rem); }
+  .hero-note .dot { width: 2.5rem; height: 2.5rem; }
+  .hero-badge { width: 5.75rem; height: 5.75rem; }
+  .hero-badge text { font-size: .55rem; }
+  .hero-badge img { width: 2.3rem; }
+  .slider-btn { width: 2.75rem; height: 2.75rem; }
+  .slider-count { font-size: .6875rem; }
+  .footer-logo { width: 8.5rem; }
+  .footer-social a { width: 2.75rem; height: 2.75rem; }
+  .badge { font-size: .6875rem; }
+  .display { font-size: var(--fs-2xl); }   /* undo the old small-phone override */
 
   /* Floating book button: slimmer and clear of the card text */
   .fab-book { left: 1.25rem; right: 1.25rem; bottom: max(.85rem, env(safe-area-inset-bottom)); }
-  .fab-book .btn { --bh: 48px; font-size: var(--fs-xs); letter-spacing: .1em; }
+  .fab-book .btn { --bh: 3rem; font-size: var(--fs-xs); letter-spacing: .1em; }
 }
 @media (max-width: 419px) {
   .nav-logo img.word { display: none; }
